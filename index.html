@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PUBG Scout</title>
+    <meta name="description" content="PUBG kara liste / dost takip — yerel depolama." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="css/scout.css?v=20" />
+  </head>
+  <body>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <button type="button" class="mobile-nav-toggle" id="mobileToggle" aria-label="Menü">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <header class="app-header">
+      <div class="app-header-inner">
+        <a class="brand" href="../index.html" title="Ana site">
+          <span class="brand-mark">S</span>
+          <span class="brand-name">Scout</span>
+        </a>
+
+        <nav class="primary-nav" id="tabNav" aria-label="Bölümler">
+          <button type="button" class="btn-tab active" data-tab="bl">Kara liste</button>
+          <button type="button" class="btn-tab" data-tab="fr">Dostlar</button>
+          <button type="button" class="btn-tab" data-tab="st">Ayarlar</button>
+        </nav>
+
+        <div class="header-kpis" aria-label="Özet">
+          <div class="kpi">
+            <span class="kpi-val" id="statBl">0</span>
+            <span class="kpi-lbl">Kara liste</span>
+          </div>
+          <div class="kpi-divider"></div>
+          <div class="kpi">
+            <span class="kpi-val friend" id="statFr">0</span>
+            <span class="kpi-lbl">Has adam</span>
+          </div>
+        </div>
+
+        <div class="search-input-group">
+          <i class="fa-solid fa-user" aria-hidden="true"></i>
+          <input type="search" id="globalSearch" placeholder="Oyuncu nick ara…" autocomplete="off" />
+          <kbd class="search-kbd">/</kbd>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <aside class="sidebar">
+        <p class="side-label">Oyun</p>
+        <div id="gameList" class="game-list">
+          <button type="button" class="game-link active" data-game="PUBG">PUBG</button>
+        </div>
+        <button type="button" class="btn-text" id="addGameBtn">Yeni oyun</button>
+
+        <div class="side-footer">
+          <div class="crumb">
+            <span>Scout</span>
+            <i class="fa-solid fa-chevron-right"></i>
+            <strong id="scoutTitle">PUBG</strong>
+          </div>
+          <p class="side-note">Veriler yalnızca bu tarayıcıda saklanır.</p>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <div id="jsError" class="js-error" hidden></div>
+
+        <div id="panel-bl" class="panel active">
+          <div class="toolbar">
+            <div class="toolbar-title">
+              <h1>Kara liste</h1>
+            </div>
+            <div class="filter-bar">
+              <label class="filter-field">
+                <span class="filter-label">Klan</span>
+                <select id="clanFilter" class="filter-select" aria-label="Klana göre filtrele">
+                  <option value="">Tüm klanlar</option>
+                </select>
+              </label>
+              <div id="tagFilterList" class="filter-tags">
+                <label class="tag-filter-item tag-hileci"><input type="checkbox" class="tag-check" value="Hileci" checked /><span>Hileci</span></label>
+                <label class="tag-filter-item tag-makro"><input type="checkbox" class="tag-check" value="Makro'cu Piç Herif" checked /><span>Makro</span></label>
+                <label class="tag-filter-item tag-toxic"><input type="checkbox" class="tag-check" value="Toxic" checked /><span>Toxic</span></label>
+                <label class="tag-filter-item tag-genel"><input type="checkbox" class="tag-check" value="Genel" checked /><span>Genel</span></label>
+                <label class="tag-filter-item tag-oe"><input type="checkbox" class="tag-check" value="Orospu Evladı" checked /><span>Orrrr Evladı olsun</span></label>
+              </div>
+              <button type="button" class="btn-ghost compact" id="clearFiltersBtn" title="Filtreleri temizle">
+                Temizle
+              </button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <section class="panel-surface form-panel">
+              <header class="panel-head">
+                <h2>Yeni kayıt</h2>
+                <span class="panel-meta" id="blModeHint">Hızlı</span>
+              </header>
+              <div class="entry-modes" role="tablist" aria-label="Kayıt tipi" data-modes-for="bl">
+                <button type="button" class="entry-mode active" data-entry="quick" data-target="bl">Hızlı</button>
+                <button type="button" class="entry-mode" data-entry="bulk" data-target="bl">Toplu</button>
+                <button type="button" class="entry-mode" data-entry="detail" data-target="bl">Detay</button>
+              </div>
+
+              <form id="blQuickForm" class="stack-form entry-pane active" data-pane="bl-quick">
+                <div class="field-row">
+                  <label class="field">
+                    <span class="form-label-premium">Nickname</span>
+                    <input class="form-control-premium" name="nick" id="blQuickNick" placeholder="Nick yaz, Enter" autocomplete="off" required />
+                  </label>
+                  <label class="field">
+                    <span class="form-label-premium">Klan</span>
+                    <input class="form-control-premium" name="klan" placeholder="—" />
+                  </label>
+                </div>
+                <div class="field">
+                  <span class="form-label-premium">Etiket</span>
+                  <div class="tag-selector-box compact">
+                    <label class="tag-option tag-hileci"><input type="checkbox" name="etiketler" value="Hileci" /><span>Hileci</span></label>
+                    <label class="tag-option tag-makro"><input type="checkbox" name="etiketler" value="Makro'cu Piç Herif" /><span>Makro</span></label>
+                    <label class="tag-option tag-toxic"><input type="checkbox" name="etiketler" value="Toxic" /><span>Toxic</span></label>
+                    <label class="tag-option tag-oe"><input type="checkbox" name="etiketler" value="Orospu Evladı" /><span>Orrrr Evladı olsun</span></label>
+                    <label class="tag-option tag-genel"><input type="checkbox" name="etiketler" value="Genel" /><span>Genel</span></label>
+                  </div>
+                </div>
+                <button type="submit" class="btn-premium">Ekle</button>
+              </form>
+
+              <form id="blBulkForm" class="stack-form entry-pane" data-pane="bl-bulk" hidden>
+                <label class="field">
+                  <span class="form-label-premium">Akıllı liste (alt alta yaz)</span>
+                  <textarea
+                    class="form-control-premium bulk-area"
+                    name="bulk"
+                    id="blBulkText"
+                    rows="8"
+                    placeholder="asd&#10;klan bsd&#10;hileci pezevek&#10;&#10;asd&#10;sss&#10;aaa&#10;klan sda&#10;hepsi hile&#10;&#10;asd klan aa hileci oç"
+                  ></textarea>
+                </label>
+                <div class="bulk-preview-wrap">
+                  <div class="bulk-preview-head">
+                    <span>Algılanan (sağa)</span>
+                    <span class="bulk-hint" id="blBulkHint">0 kişi</span>
+                  </div>
+                  <div id="blBulkPreview" class="bulk-preview">
+                    <p class="bulk-preview-empty">Alt alta yaz → burada nick · klan · etiket görünür</p>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <label class="field">
+                    <span class="form-label-premium">Varsayılan klan</span>
+                    <input class="form-control-premium" name="klan" placeholder="Boş bırakılabilir" />
+                  </label>
+                  <label class="field">
+                    <span class="form-label-premium">Varsayılan not</span>
+                    <input class="form-control-premium" name="hareket" placeholder="—" />
+                  </label>
+                </div>
+                <div class="field">
+                  <span class="form-label-premium">Varsayılan etiket (satırda yoksa)</span>
+                  <div class="tag-selector-box compact">
+                    <label class="tag-option tag-hileci"><input type="checkbox" name="etiketler" value="Hileci" /><span>Hileci</span></label>
+                    <label class="tag-option tag-makro"><input type="checkbox" name="etiketler" value="Makro'cu Piç Herif" /><span>Makro</span></label>
+                    <label class="tag-option tag-toxic"><input type="checkbox" name="etiketler" value="Toxic" /><span>Toxic</span></label>
+                    <label class="tag-option tag-oe"><input type="checkbox" name="etiketler" value="Orospu Evladı" /><span>Orrrr Evladı olsun</span></label>
+                    <label class="tag-option tag-genel"><input type="checkbox" name="etiketler" value="Genel" /><span>Genel</span></label>
+                  </div>
+                </div>
+                <label class="check-inline">
+                  <input type="checkbox" name="skip_dup" checked />
+                  <span>Listedeki / mevcut tekrarları atla</span>
+                </label>
+                <button type="submit" class="btn-premium">Toplu kaydet</button>
+              </form>
+
+              <form id="blForm" class="stack-form entry-pane" data-pane="bl-detail" hidden>
+                <div class="field-row">
+                  <label class="field">
+                    <span class="form-label-premium">Nickname</span>
+                    <input class="form-control-premium" name="nick" placeholder="Oyuncu" required />
+                  </label>
+                  <label class="field">
+                    <span class="form-label-premium">Klan</span>
+                    <input class="form-control-premium" name="klan" placeholder="—" />
+                  </label>
+                </div>
+                <div class="field">
+                  <span class="form-label-premium">Etiketler</span>
+                  <div id="blTagBox" class="tag-selector-box">
+                    <label class="tag-option tag-hileci"><input type="checkbox" name="etiketler" value="Hileci" /><span>Hileci</span></label>
+                    <label class="tag-option tag-makro"><input type="checkbox" name="etiketler" value="Makro'cu Piç Herif" /><span>Makro'cu Piç Herif</span></label>
+                    <label class="tag-option tag-toxic"><input type="checkbox" name="etiketler" value="Toxic" /><span>Toxic</span></label>
+                    <label class="tag-option tag-oe"><input type="checkbox" name="etiketler" value="Orospu Evladı" /><span>Orrrr Evladı olsun</span></label>
+                    <label class="tag-option tag-genel"><input type="checkbox" name="etiketler" value="Genel" /><span>Genel</span></label>
+                  </div>
+                  <input class="form-control-premium" name="new_etiket" placeholder="Özel etiket ekle" />
+                </div>
+                <label class="field">
+                  <span class="form-label-premium">Olay notu</span>
+                  <textarea class="form-control-premium" name="hareket" rows="2" placeholder="Kısa açıklama"></textarea>
+                </label>
+                <label class="field">
+                  <span class="form-label-premium">Kanıt URL</span>
+                  <textarea class="form-control-premium" name="kanit_urls" id="kanitUrls" rows="2" placeholder="Satır başına bir link"></textarea>
+                </label>
+                <div class="file-row">
+                  <label class="file-btn">
+                    <i class="fa-solid fa-video"></i> Video <strong id="videoCount"></strong>
+                    <input id="videoInput" type="file" accept="video/*" multiple />
+                  </label>
+                  <label class="file-btn">
+                    <i class="fa-solid fa-image"></i> Foto <strong id="fotoCount"></strong>
+                    <input id="fotoInput" type="file" accept="image/*" multiple />
+                  </label>
+                </div>
+                <button type="submit" class="btn-premium">Kaydı oluştur</button>
+              </form>
+            </section>
+
+            <section class="panel-surface list-surface">
+              <header class="list-head">
+                <span class="list-head-title">Kayıtlar</span>
+                <span class="panel-meta" id="blCountHint">0</span>
+              </header>
+              <div class="table-wrap">
+                <table class="scout-table" id="blTable">
+                  <thead>
+                    <tr>
+                      <th style="width: 28%">Üye</th>
+                      <th style="width: 16%">Klan</th>
+                      <th>Etiket</th>
+                      <th class="col-actions"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="blTableBody">
+                    <tr><td colspan="4" class="empty-cell">Henüz kayıt yok</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div id="panel-fr" class="panel" hidden>
+          <div class="toolbar">
+            <div class="toolbar-title">
+              <h1>Dostlar</h1>
+              <p>Güven skoruna göre sıralanır.</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <section class="panel-surface form-panel">
+              <header class="panel-head">
+                <h2>Dost ekle</h2>
+                <span class="panel-meta" id="frModeHint">Hızlı</span>
+              </header>
+              <div class="entry-modes" role="tablist" aria-label="Dost kayıt tipi" data-modes-for="fr">
+                <button type="button" class="entry-mode active" data-entry="quick" data-target="fr">Hızlı</button>
+                <button type="button" class="entry-mode" data-entry="bulk" data-target="fr">Toplu</button>
+                <button type="button" class="entry-mode" data-entry="detail" data-target="fr">Detay</button>
+              </div>
+
+              <form id="frQuickForm" class="stack-form entry-pane active" data-pane="fr-quick">
+                <label class="field">
+                  <span class="form-label-premium">Nickname</span>
+                  <input class="form-control-premium" name="nick" id="frQuickNick" placeholder="Nick yaz, Enter" autocomplete="off" required />
+                </label>
+                <label class="field">
+                  <span class="form-label-premium">İsim</span>
+                  <input class="form-control-premium" name="isim" placeholder="Gerçek isim / lakap" />
+                </label>
+                <label class="field">
+                  <span class="form-label-premium">Meslek</span>
+                  <input class="form-control-premium" name="meslek" placeholder="Öğrenci, esnaf…" />
+                </label>
+                <div class="field-row">
+                  <label class="field">
+                    <span class="form-label-premium">Yaş</span>
+                    <input class="form-control-premium" name="yas" type="number" min="1" max="120" placeholder="—" />
+                  </label>
+                  <label class="field">
+                    <span class="form-label-premium">İl / Bölge</span>
+                    <input class="form-control-premium" name="konum" placeholder="İstanbul, Ege…" />
+                  </label>
+                </div>
+                <div class="field-row">
+                  <label class="field">
+                    <span class="form-label-premium">Rütbe</span>
+                    <select class="form-control-premium" name="durum">
+                      <option>Has Adamım</option>
+                      <option selected>Normal</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span class="form-label-premium">Güven</span>
+                    <input class="form-control-premium" name="puan" type="number" min="1" max="10" value="5" />
+                  </label>
+                </div>
+                <button type="submit" class="btn-premium friend">Ekle</button>
+              </form>
+
+              <form id="frBulkForm" class="stack-form entry-pane" data-pane="fr-bulk" hidden>
+                <label class="field">
+                  <span class="form-label-premium">Akıllı liste (alt alta yaz)</span>
+                  <textarea
+                    class="form-control-premium bulk-area"
+                    name="bulk"
+                    id="frBulkText"
+                    rows="8"
+                    placeholder="asd&#10;isim Mehmet&#10;meslek öğrenci&#10;yas 22&#10;il Ankara&#10;&#10;sss isim Ali meslek esnaf yas 25 il İzmir&#10;&#10;aaa | Veli | 20 | Bursa | berber"
+                  ></textarea>
+                </label>
+                <div class="bulk-preview-wrap">
+                  <div class="bulk-preview-head">
+                    <span>Algılanan</span>
+                    <span class="bulk-hint" id="frBulkHint">0 kişi</span>
+                  </div>
+                  <div id="frBulkPreview" class="bulk-preview">
+                    <p class="bulk-preview-empty">Alt alta yaz → nick · isim · meslek · yaş · il</p>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <label class="field">
+                    <span class="form-label-premium">Varsayılan rütbe</span>
+                    <select class="form-control-premium" name="durum">
+                      <option>Has Adamım</option>
+                      <option selected>Normal</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span class="form-label-premium">Varsayılan güven</span>
+                    <input class="form-control-premium" name="puan" type="number" min="1" max="10" value="5" />
+                  </label>
+                </div>
+                <label class="check-inline">
+                  <input type="checkbox" name="skip_dup" checked />
+                  <span>Listedeki / mevcut tekrarları atla</span>
+                </label>
+                <button type="submit" class="btn-premium friend">Toplu kaydet</button>
+              </form>
+
+              <form id="frForm" class="stack-form entry-pane" data-pane="fr-detail" hidden>
+                <label class="field">
+                  <span class="form-label-premium">Nickname</span>
+                  <input class="form-control-premium" name="nick" required />
+                </label>
+                <label class="field">
+                  <span class="form-label-premium">İsim</span>
+                  <input class="form-control-premium" name="isim" placeholder="Gerçek isim / lakap" />
+                </label>
+                <label class="field">
+                  <span class="form-label-premium">Meslek</span>
+                  <input class="form-control-premium" name="meslek" placeholder="Öğrenci, esnaf…" />
+                </label>
+                <div class="field-row">
+                  <label class="field">
+                    <span class="form-label-premium">Yaş</span>
+                    <input class="form-control-premium" name="yas" type="number" min="1" max="120" />
+                  </label>
+                  <label class="field">
+                    <span class="form-label-premium">İl / Bölge</span>
+                    <input class="form-control-premium" name="konum" placeholder="İstanbul, Ege…" />
+                  </label>
+                </div>
+                <div class="field">
+                  <div class="range-head">
+                    <span class="form-label-premium">Güven</span>
+                    <strong id="pVal" class="range-val">5</strong>
+                  </div>
+                  <input id="puanRange" class="range-input" type="range" name="puan" min="1" max="10" value="5" />
+                </div>
+                <label class="field">
+                  <span class="form-label-premium">Rütbe</span>
+                  <select class="form-control-premium" name="durum">
+                    <option>Has Adamım</option>
+                    <option>Normal</option>
+                  </select>
+                </label>
+                <button type="submit" class="btn-premium friend">Dostu kaydet</button>
+              </form>
+            </section>
+
+            <section class="panel-surface list-surface">
+              <header class="list-head">
+                <span class="list-head-title">Liste</span>
+              </header>
+              <div class="table-wrap">
+                <table class="scout-table" id="frTable">
+                  <thead>
+                    <tr>
+                      <th style="width: 18%">Nick</th>
+                      <th style="width: 14%">İsim</th>
+                      <th style="width: 14%">Meslek</th>
+                      <th style="width: 8%">Yaş</th>
+                      <th style="width: 14%">İl / Bölge</th>
+                      <th style="width: 14%">Güven</th>
+                      <th class="col-actions"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="frTableBody">
+                    <tr><td colspan="7" class="empty-cell">Henüz dost yok</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div id="panel-st" class="panel" hidden>
+          <div class="toolbar">
+            <div class="toolbar-title">
+              <h1>Ayarlar</h1>
+              <p>Yedekleme ve Discord bildirimleri.</p>
+            </div>
+          </div>
+          <div class="settings-layout">
+            <section class="panel-surface">
+              <header class="panel-head"><h2>Depolama</h2></header>
+              <p class="storage-note">
+                <strong>localStorage</strong> — kayıtlar · <strong>IndexedDB</strong> — medya ·
+                <strong>JSON</strong> — yedek + MySQL SQL
+              </p>
+            </section>
+
+            <section class="panel-surface">
+              <header class="panel-head"><h2>Otomatik yedek</h2></header>
+              <div class="webhook-box flat">
+                <div class="webhook-row">
+                  <label><input type="checkbox" id="autoDlOn" checked /> Günde en fazla 1 indirme</label>
+                </div>
+                <div class="webhook-row">
+                  <label><input type="checkbox" id="autoFolderOn" /> Klasöre sessiz yaz (Chrome)</label>
+                </div>
+                <div class="webhook-row actions">
+                  <button type="button" class="btn-premium compact" id="autoFolderPick">Klasör seç</button>
+                  <button type="button" class="btn-ghost compact" id="autoBackupNow">Şimdi yedekle</button>
+                  <button type="button" class="btn-ghost compact" id="autoRestoreBtn">Geri yükle</button>
+                  <button type="button" class="btn-ghost compact" id="autoFolderClear">Unut</button>
+                </div>
+                <p id="autoBackupStatus" class="webhook-status off">—</p>
+              </div>
+            </section>
+
+            <section class="panel-surface">
+              <header class="panel-head"><h2>Manuel işlemler</h2></header>
+              <button type="button" class="btn-ghost" id="backupBtn">
+                <span><i class="fa-solid fa-download"></i> JSON yedek indir</span>
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+              <button type="button" class="btn-ghost" id="mysqlBtn">
+                <span><i class="fa-solid fa-database"></i> MySQL .sql indir</span>
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+              <label class="btn-ghost" style="cursor: pointer">
+                <span><i class="fa-solid fa-upload"></i> JSON yedek yükle</span>
+                <input id="importInput" type="file" accept="application/json,.json" hidden />
+              </label>
+              <button type="button" class="btn-ghost danger" id="resetBtn">
+                <span><i class="fa-solid fa-trash"></i> Bu oyunu sıfırla</span>
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </section>
+
+            <section class="panel-surface">
+              <header class="panel-head"><h2>Discord webhook</h2></header>
+              <div class="webhook-box flat">
+                <input
+                  id="discordWebhook"
+                  class="form-control-premium"
+                  type="password"
+                  autocomplete="off"
+                  placeholder="https://discord.com/api/webhooks/…"
+                />
+                <div class="webhook-row">
+                  <label><input type="checkbox" id="discordWebhookOn" /> Kara liste eklenince bildir</label>
+                </div>
+                <div class="webhook-row actions">
+                  <button type="button" class="btn-premium compact" id="discordWebhookSave">Kaydet</button>
+                  <button type="button" class="btn-ghost compact" id="discordWebhookTest">Test</button>
+                  <button type="button" class="btn-ghost compact" id="discordWebhookClear">Sil</button>
+                </div>
+                <p id="discordWebhookStatus" class="webhook-status off">Kapalı</p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <footer class="app-footer">
+      <p class="footer-credit">
+        Yapımcı:
+        <a href="https://github.com/nightsamuraisec" target="_blank" rel="noopener noreferrer">nightsamuraisec</a>
+      </p>
+    </footer>
+
+    <div class="modal-backdrop" id="mediaModal">
+      <div class="modal">
+        <div class="modal-head">
+          <h5 id="mNick"></h5>
+          <button type="button" id="closeModal" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p id="mDesc" class="modal-desc"></p>
+        <div id="mRes" class="media-grid"></div>
+      </div>
+    </div>
+
+    <script src="js/scout.js?v=20"></script>
+    <script>
+      document.getElementById("tabNav") &&
+        document.getElementById("tabNav").addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-tab]");
+          if (!btn) return;
+          var tab = btn.getAttribute("data-tab");
+          document.querySelectorAll("[data-tab]").forEach(function (b) {
+            b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+          });
+          document.querySelectorAll(".panel").forEach(function (p) {
+            var on = p.id === "panel-" + tab;
+            p.classList.toggle("active", on);
+            p.hidden = !on;
+          });
+        });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "/" && document.activeElement && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+          var s = document.getElementById("globalSearch");
+          if (s) {
+            e.preventDefault();
+            s.focus();
+          }
+        }
+      });
+    </script>
+  </body>
+</html>
